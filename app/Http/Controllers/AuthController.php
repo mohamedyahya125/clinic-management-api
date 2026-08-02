@@ -5,12 +5,23 @@ namespace App\Http\Controllers;
 use Illuminate\Http\Request;
 use App\Http\Requests\RegisterRequest;
 use App\Http\Requests\LoginRequest;
+use App\Http\Requests\UpdateProfileRequest;
 use App\Models\User;
 use Illuminate\Support\Facades\Hash;
 
 
 class AuthController extends Controller
 {
+    public function updateProfile(UpdateProfileRequest $request)
+    {
+        $user = $request->user();
+        $validated = $request->validated();
+        $user->update($validated);
+        return response()->json([
+            'message' => 'تم تعديل البيانات ',
+            'user' => $user
+        ], 200);
+    }
     public function register(RegisterRequest $request)
     {
         $validated =  $request->validated();

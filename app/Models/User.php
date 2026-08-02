@@ -25,6 +25,11 @@ class User extends Authenticatable
         'email',
         'password',
         'specialty',
+        'bio',
+        'years_of_experience',
+        'role',
+        'phone',
+        'nationality',
     ];
     public function appointments(): HasMany
     {
@@ -56,5 +61,9 @@ class User extends Authenticatable
             'email_verified_at' => 'datetime',
             'password' => 'hashed',
         ];
+    }
+    public function certificates(): HasMany
+    {
+        return $this->hasMany(Certificate::class);
     }
 }

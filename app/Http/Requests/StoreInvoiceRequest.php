@@ -23,6 +23,7 @@ class StoreInvoiceRequest extends FormRequest
     public function rules(): array
     {
         return [
+
             'appointment_id' => 'required|exists:appointments,id',
             'amount' => 'required|numeric',
             'status' => 'nullable|string',
@@ -33,6 +34,7 @@ class StoreInvoiceRequest extends FormRequest
     {
         return
             [
+
                 'appointment_id.required' => "يجب اختيار الموعد ",
                 'appointment_id.exists' => "الموعد المحدد غير موجود",
                 'amount.required' => "المبلغ مطلوب",
