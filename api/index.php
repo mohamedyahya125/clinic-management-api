@@ -6,7 +6,7 @@ error_reporting(E_ALL);
 
 define('LARAVEL_START', microtime(true));
 
-// 1. Prepare writable temp directories
+// 1. Prepare writable directories in /tmp
 $storagePath = '/tmp/storage';
 $cachePath = '/tmp/bootstrap/cache';
 
@@ -30,9 +30,18 @@ try {
 
     /** @var \Illuminate\Foundation\Application $app */
     $app = require_once __DIR__ . '/../bootstrap/app.php';
+
+    // Register essential missing core providers for serverless environment
+    if (!$app->bound('files')) {
+        $app->register(\Illuminate\Filesystem\FilesystemServiceProvider::class);
+    }
+    if (!$app->bound('view')) {
+        $app->register(\Illuminate\View\ViewServiceProvider::class);
+    }
+
     $app->useStoragePath($storagePath);
 
-    // Force API header so Laravel returns JSON instead of searching for HTML views
+    // Force request headers to Accept JSON
     $request = \Illuminate\Http\Request::capture();
     $request->headers->set('Accept', 'application/json');
 
@@ -45,10 +54,9 @@ try {
     header('Content-Type: application/json');
     http_response_code(500);
     echo json_encode([
-        'status' => 'error',
+        'error' => true,
         'message' => $e->getMessage(),
         'file' => $e->getFile(),
         'line' => $e->getLine(),
-        'trace' => explode("\n", $e->getTraceAsString())
-    ], JSON_PRETTY_PRINT);
+    ]);
 }
