@@ -4,17 +4,18 @@ namespace App\Http\Controllers;
 
 use App\Http\Requests\StoreAttachmentRequest;
 use App\Http\Requests\UpdateAttachmentRequest;
+use App\Http\Resources\AttachmentResource;
+use App\Http\Resources\PatientResource;
 use App\Models\Attachment;
-use Attribute;
 use Illuminate\Http\Request;
 
 class AttachmentController extends Controller
 {
     public function index()
     {
-        $indexs = Attachment::all();
+        $attachment = Attachment::with('patient')->get();
         return response()->json([
-            'indexs' => $indexs
+            'attachment' => AttachmentResource::collection($attachment)
         ], 200);
     }
     public function store(StoreAttachmentRequest $requset)
@@ -23,47 +24,34 @@ class AttachmentController extends Controller
         $path = $requset->file('file')->store('attachments', 'public');
         $valdiatedate['file_path'] = $path;
         $file =  Attachment::create($valdiatedate);
+        $file->load('patient');
         return response()->json([
             'message' => 'تم الانشاء بنجاح',
-            'path' => $file
-        ]);
+            'attachment' => new AttachmentResource($file)
+        ], 201);
     }
-    public function show($id)
+    public function show(Attachment $attachment)
     {
-        $show = Attachment::find($id);
-        if (!$show) {
-            return response()->json([
-                'message' => 'هناك خطا'
-            ], 404);
-        }
+        $attachment->load('patient');
         return response()->json([
-            'show' => $show
+            'show' => new AttachmentResource($attachment)
         ], 200);
     }
-    public function update(UpdateAttachmentRequest $requset, $id)
+    public function update(UpdateAttachmentRequest $requset, Attachment $attachment)
     {
         $validatedDate = $requset->validated();
-        $attachment = Attachment::find($id);
-        if (!$attachment) {
-            return response()->json([
-                'message' => 'حدث خطا ما '
-            ], 404);
-        }
+
         $attachment->update($validatedDate);
+        $attachment->load('patient');
         return response()->json([
             'message' => 'تم التعديل با نجاح',
-            'attachment' => $attachment
+            'attachment' => new AttachmentResource($attachment)
         ], 200);
     }
-    public function destroy($id)
+    public function destroy(Attachment $attachment)
     {
-        $attac = Attachment::find($id);
-        if (!$attac) {
-            return response()->json([
-                'message' => 'حدث خطا ما اثناء الحذف'
-            ], 404);
-        }
-        $attac->delete();
+
+        $attachment->delete();
         return response()->json([
             'message' => 'تم الحذف بنجاح'
         ], 200);

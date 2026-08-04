@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Http\Requests\StoreVisitRequest;
 use App\Http\Requests\UpdateVisitRequest;
+use App\Http\Resources\VisitResource;
 use App\Models\Visit;
 use Illuminate\Http\Request;
 
@@ -13,14 +14,14 @@ class VisitController extends Controller
     {
         $visit = Visit::all();
         return response()->json([
-            'visit' => $visit
+            'visit' => VisitResource::collection($visit)
         ], 200);
     }
     public function store(StoreVisitRequest $request)
     {
         $validated = $request->validated();
-        $visit = Visit::where('appointment_id', $validated['appointment_id'])->first();
-        if ($visit) {
+        $existingVisit  = Visit::where('appointment_id', $validated['appointment_id'])->first();
+        if ($existingVisit) {
             return response()->json([
                 'message' => 'يوجد زيارة في هذا الموعد'
             ], 409);
@@ -28,45 +29,30 @@ class VisitController extends Controller
         $visit = Visit::create($validated);
         return response()->json([
             'message' => 'تم الانشاء با نجاح',
-            'visit' => $visit
+            'visit' => new VisitResource($visit)
         ], 201);
     }
-    public function show($id)
+    public function show(Visit $visit)
     {
-        $visit = Visit::find($id);
-        if (!$visit) {
-            return response()->json([
-                'message' => 'هذا الزيارة ليس موجود'
-            ], 404);
-        }
+
         return response()->json([
-            'visit' => $visit
+            'visit' => new VisitResource($visit)
 
         ], 200);
     }
-    public function update(UpdateVisitRequest $request, $id)
+    public function update(UpdateVisitRequest $request, Visit $visit)
     {
         $validated = $request->validated();
-        $visit = Visit::find($id);
-        if (!$visit) {
-            return response()->json([
-                'message' => 'الزيارة ليس موجود'
-            ], 404);
-        }
+
         $visit->update($validated);
         return response()->json([
             'message' => 'تم التعديل بنجاح',
-            'visit' => $visit
+            'visit' => new VisitResource($visit)
         ], 200);
     }
-    public function destroy($id)
+    public function destroy(Visit $visit)
     {
-        $visit = Visit::find($id);
-        if (!$visit) {
-            return response()->json([
-                'message' => 'لم يتم الحذف بنجاح'
-            ], 404);
-        }
+
         $visit->delete();
         return response()->json([
             'message' => 'تم الحذف بنجاح'

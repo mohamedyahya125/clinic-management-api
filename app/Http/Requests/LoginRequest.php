@@ -31,7 +31,7 @@ class LoginRequest extends FormRequest
     {
         return [
             'name.required' => 'اسم مطلوب',
-            'email.email' => 'البريد الإلكتروني غير صحيح',
+            'email.required' => 'البريد الإلكتروني غير صحيح',
 
         ];
     }

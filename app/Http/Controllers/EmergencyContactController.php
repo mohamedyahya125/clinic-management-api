@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Http\Requests\StoreEmergencyContactRequest;
 use App\Http\Requests\UpdateEmergencyContactRequest;
+use App\Http\Resources\EmergencyResource;
 use App\Models\EmergencyContact;
 use Illuminate\Http\Request;
 
@@ -11,9 +12,9 @@ class EmergencyContactController extends Controller
 {
     public function index()
     {
-        $emergency = EmergencyContact::all();
+        $emergency = EmergencyContact::with('patient')->get();
         return response()->json([
-            'emergency' => $emergency
+            'emergency' => EmergencyResource::collection($emergency)
         ], 200);
     }
 
@@ -27,48 +28,34 @@ class EmergencyContactController extends Controller
             ]);
         }
         $emergencys = EmergencyContact::create($validated);
+        $emergencys->load('patient');
         return response()->json([
             'message' => 'تم الانشاء با نجاح',
-            'emergencys' => $emergencys
+            'emergencys' => new EmergencyResource($emergencys)
         ], 201);
     }
-    public function show($id)
+    public function show(EmergencyContact $emergencyContact)
     {
-        $emerge = EmergencyContact::find($id);
-        if (!$emerge) {
-            return response()->json([
-                'message' => 'هذا القريب ليس موجود'
-            ], 404);
-        }
+        $emergencyContact->load('patient');
         return response()->json([
-            'emerge' => $emerge
+            'emerge' => new EmergencyResource($emergencyContact)
 
         ], 200);
     }
-    public function update(UpdateEmergencyContactRequest $request, $id)
+    public function update(UpdateEmergencyContactRequest $request, EmergencyContact $emergencyContact)
     {
         $validated = $request->validated();
-        $emerge = EmergencyContact::find($id);
-        if (!$emerge) {
-            return response()->json([
-                'message' => 'المرفق ليس موجود'
-            ], 404);
-        }
-        $emerge->update($validated);
+        $emergencyContact->update($validated);
+        $emergencyContact->load('patient');
         return response()->json([
             'message' => 'تم التعديل بنجاح',
-            'emerge' => $emerge
+            'emerge' => new EmergencyResource($emergencyContact)
         ], 200);
     }
-    public function destroy($id)
+    public function destroy(EmergencyContact $emergencyContact)
     {
-        $destory = EmergencyContact::find($id);
-        if (!$destory) {
-            return response()->json([
-                'message' => 'لم يتم الحذف بنجاح'
-            ], 404);
-        }
-        $destory->delete();
+
+        $emergencyContact->delete();
         return response()->json([
             'message' => 'تم الحذف بنجاح'
         ], 200);

@@ -6,6 +6,7 @@ use Illuminate\Http\Request;
 use App\Http\Requests\StoreAppointmentRequest;
 use App\Http\Requests\StorePatientRequest;
 use App\Http\Requests\UpdateAppointmentRequest;
+use App\Http\Resources\AppointmentResource;
 use App\Models\Appointment;
 use App\Models\Notification;
 
@@ -18,39 +19,29 @@ class AppointmentController extends Controller
         Notification::notify($validatedData['doctor_id'], 'new_appointment', 'موعد جديد', 'تم حجز موعد جديد لك');
         return response()->json([
             'message' => 'تم الانشاء بنجاح',
-            'data' => $data
+            'data' => new AppointmentResource($data)
         ], 201);
     }
     public function index()
     {
         $appointments = Appointment::with(['patient', 'doctor'])->get();
         return response()->json([
-            'app' => $appointments
+            'app' => AppointmentResource::collection($appointments)
         ], 200);
     }
-    public function show($id)
+    public function show(Appointment $appointment)
     {
-        $data = Appointment::with(['patient', 'doctor'])->find($id);
-        if (!$data) {
-            return response()->json([
-                'message' => 'ليس موجود'
-            ], 404);
-        }
+        $appointment->load(['patient', 'doctor']);
+
         return response()->json([
             'message' => 'العرض با نجاح',
-            'data' => $data
+            'data' => new AppointmentResource($appointment)
         ], 200);
     }
-    public function update(UpdateAppointmentRequest $request, $id)
+    public function update(UpdateAppointmentRequest $request, Appointment $appointment)
     {
         $validated = $request->validated();
-        $appointment = Appointment::find($id);
 
-        if (!$appointment) {
-            return response()->json([
-                'message' => 'التوقيت ليس متوفر'
-            ], 404);
-        }
 
         $appointment->update($validated);
 
@@ -65,17 +56,12 @@ class AppointmentController extends Controller
 
         return response()->json([
             'message' => 'تم التعديل با نجاح',
-            'appointment' => $appointment
+            'appointment' => new AppointmentResource($appointment)
         ]);
     }
-    public function destroy($id)
+    public function destroy(Appointment $appointment)
     {
-        $appointment = Appointment::find($id);
-        if (!$appointment) {
-            return response()->json([
-                'message' => "التوقيت ليس موجود"
-            ], 404);
-        }
+
         $appointment->delete();
         return response()->json([
             'message' => "تم الحذف با نجاح",

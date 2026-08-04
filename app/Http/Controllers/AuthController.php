@@ -29,7 +29,7 @@ class AuthController extends Controller
         $user = User::create([
             'name' => $validated['name'],
             'email' => $validated['email'],
-            'specialty' => $validated['specialty'],
+            'specialty' => $validated['specialty'] ?? null,
             'password' => $hash
         ]);
         $token = $user->createToken('auth_token')->plainTextToken;

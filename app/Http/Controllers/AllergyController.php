@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Http\Requests\StoreAllergyRequest;
 use App\Http\Requests\UpdateAllergyRequest;
+use App\Http\Resources\AllergyResource;
 use App\Models\Allergy;
 use Illuminate\Http\Request;
 
@@ -11,61 +12,48 @@ class AllergyController extends Controller
 {
     public function index()
     {
-        $allergy = Allergy::all();
+        $allergy = Allergy::with('patient')->get();
         return response()->json([
-            'allergy' => $allergy
+            'allergy' => AllergyResource::collection($allergy)
         ], 200);
     }
     public function store(StoreAllergyRequest $request)
     {
         $validate = $request->validated();
         $create = Allergy::create($validate);
+        $create->load('patient');
         return response()->json([
             'message' => 'تم الانشاء بنجاح',
-            'create' => $create
+            'allergy' => new AllergyResource($create)
         ], 201);
     }
 
-    public function update(UpdateAllergyRequest $request, $id)
+    public function update(UpdateAllergyRequest $request, Allergy $allergy)
     {
         $validatedDate = $request->validated();
-        $allergy = Allergy::find($id);
-        if (!$allergy) {
-            return response()->json([
-                'message' => 'حدث خطا ما '
-            ], 404);
-        }
         $allergy->update($validatedDate);
+        $allergy->load('patient');
+
         return response()->json([
             'message' => 'تم التعديل با نجاح',
-            'chroincD' => $allergy
+            'allergy' =>  new AllergyResource($allergy)
         ], 200);
     }
-    public function destroy($id)
+    public function destroy(Allergy $allergy)
     {
-        $allergy = Allergy::find($id);
-        if (!$allergy) {
-            return response()->json([
-                'message' => 'حدث خطا ما اثناء الحذف'
-            ], 404);
-        }
+
         $allergy->delete();
         return response()->json([
             'message' => 'تم الحذف بنجاح'
         ], 200);
     }
 
-    public function show($id)
+    public function show(Allergy $allergy)
     {
-        $allergy = Allergy::find($id);
-        if (!$allergy) {
-            return response()->json([
-                'message' => 'هذا المريض ليس موجود'
+        $allergy->load('patient');
 
-            ], 404);
-        }
         return response()->json([
-            'allergy' => $allergy
+            'allergy' => new AllergyResource($allergy)
         ], 200);
     }
 }

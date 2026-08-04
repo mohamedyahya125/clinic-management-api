@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Http\Requests\StoreChronicDiseaseRequest;
 use App\Http\Requests\UpdateChronicDiseaseRequest;
+use App\Http\Resources\ChronicDiseaseResource;
 use App\Models\ChronicDisease;
 use App\Models\Patient;
 use Illuminate\Http\Request;
@@ -12,62 +13,48 @@ class ChronicDiseaseController extends Controller
 {
     public function index()
     {
-        $chronic = ChronicDisease::all();
+        $chronic = ChronicDisease::with('patient')->get();
         return response()->json([
-            'chronic' => $chronic
+            'chronic' => ChronicDiseaseResource::collection($chronic)
         ], 200);
     }
     public function store(StoreChronicDiseaseRequest $request)
     {
         $validate = $request->validated();
         $create = ChronicDisease::create($validate);
+        $create->load('patient');
         return response()->json([
             'message' => 'تم الانشاء بنجاح',
-            'create' => $create
+            'create' => new ChronicDiseaseResource($create)
         ], 201);
     }
 
-    public function update(UpdateChronicDiseaseRequest $request, $id)
+    public function update(UpdateChronicDiseaseRequest $request, ChronicDisease $chronicDisease)
     {
         $validatedDate = $request->validated();
-        $chroincD = ChronicDisease::find($id);
-        if (!$chroincD) {
-            return response()->json([
-                'message' => 'حدث خطا ما '
-            ], 404);
-        }
-        $chroincD->update($validatedDate);
+
+        $chronicDisease->update($validatedDate);
+        $chronicDisease->load('patient');
         return response()->json([
             'message' => 'تم التعديل با نجاح',
-            'chroincD' => $chroincD
+            'chroincD' => new ChronicDiseaseResource($chronicDisease)
         ], 200);
     }
 
-    public function destroy($id)
+    public function destroy(ChronicDisease $chronicDisease)
     {
-        $chrodelete = ChronicDisease::find($id);
-        if (!$chrodelete) {
-            return response()->json([
-                'message' => 'حدث خطا ما اثناء الحذف'
-            ], 404);
-        }
-        $chrodelete->delete();
+
+        $chronicDisease->delete();
         return response()->json([
             'message' => 'تم الحذف بنجاح'
         ], 200);
     }
 
-    public function show($id)
+    public function show(ChronicDisease $chronicDisease)
     {
-        $chroshow = ChronicDisease::find($id);
-        if (!$chroshow) {
-            return response()->json([
-                'message' => 'هذا المريض ليس موجود'
-
-            ], 404);
-        }
+        $chronicDisease->load('patient');
         return response()->json([
-            'chroshow' => $chroshow
+            'chroshow' => new ChronicDiseaseResource($chronicDisease)
         ], 200);
     }
 }

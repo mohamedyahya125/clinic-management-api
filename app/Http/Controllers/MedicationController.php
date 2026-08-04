@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Http\Requests\StoreMedicationRequest;
 use App\Http\Requests\UpdateMedicationRequest;
+use App\Http\Resources\MedicationResource;
 use App\Models\Medication;
 use Illuminate\Http\Request;
 
@@ -13,7 +14,7 @@ class MedicationController extends Controller
     {
         $medication = Medication::all();
         return response()->json([
-            'medication' => $medication
+            'medication' => MedicationResource::collection($medication)
         ], 200);
     }
     public function store(StoreMedicationRequest $request)
@@ -22,49 +23,33 @@ class MedicationController extends Controller
         $create = Medication::create($validate);
         return response()->json([
             'message' => 'تم الانشاء بنجاح',
-            'create' => $create
+            'create' => new MedicationResource($create)
         ], 201);
     }
-    public function update(UpdateMedicationRequest $request, $id)
+    public function update(UpdateMedicationRequest $request, Medication $medication)
     {
         $validatedDate = $request->validated();
-        $medication = Medication::find($id);
-        if (!$medication) {
-            return response()->json([
-                'message' => 'حدث خطا ما '
-            ], 404);
-        }
+
         $medication->update($validatedDate);
         return response()->json([
             'message' => 'تم التعديل با نجاح',
-            'chroincD' => $medication
+            'medication' => new MedicationResource($medication)
         ], 200);
     }
-    public function destroy($id)
+    public function destroy(Medication $medication)
     {
-        $medication = Medication::find($id);
-        if (!$medication) {
-            return response()->json([
-                'message' => 'حدث خطا ما اثناء الحذف'
-            ], 404);
-        }
+
         $medication->delete();
         return response()->json([
             'message' => 'تم الحذف بنجاح'
         ], 200);
     }
 
-    public function show($id)
+    public function show(Medication $medication)
     {
-        $medication = Medication::find($id);
-        if (!$medication) {
-            return response()->json([
-                'message' => 'هذا المريض ليس موجود'
 
-            ], 404);
-        }
         return response()->json([
-            'medication' => $medication
+            'medication' => new MedicationResource($medication)
         ], 200);
     }
 }

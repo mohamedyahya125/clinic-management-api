@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Http\Requests\StoreFamilyHistoryRequest;
 use App\Http\Requests\UpdateFamilyHistoryRequest;
+use App\Http\Resources\FamilyResource;
 use App\Models\FamilyHistory;
 use Illuminate\Http\Request;
 
@@ -13,7 +14,7 @@ class FamilyHistoryController extends Controller
     {
         $family = FamilyHistory::all();
         return response()->json([
-            'family' => $family
+            'family' => FamilyResource::collection($family)
         ], 200);
     }
 
@@ -24,46 +25,31 @@ class FamilyHistoryController extends Controller
         $family = FamilyHistory::create($validated);
         return response()->json([
             'message' => 'تم الانشاء با نجاح',
-            'family' => $family
+            'family' => new FamilyResource($family)
         ], 201);
     }
-    public function show($id)
+    public function show(FamilyHistory $familyHistory)
     {
-        $family = FamilyHistory::find($id);
-        if (!$family) {
-            return response()->json([
-                'message' => 'هذا القريب ليس موجود'
-            ], 404);
-        }
+
         return response()->json([
-            'family' => $family
+            'family' => new FamilyResource($familyHistory)
 
         ], 200);
     }
-    public function update(UpdateFamilyHistoryRequest $request, $id)
+    public function update(UpdateFamilyHistoryRequest $request, FamilyHistory $familyHistory)
     {
         $validated = $request->validated();
-        $family = FamilyHistory::find($id);
-        if (!$family) {
-            return response()->json([
-                'message' => 'المرفق ليس موجود'
-            ], 404);
-        }
-        $family->update($validated);
+
+        $familyHistory->update($validated);
         return response()->json([
             'message' => 'تم التعديل بنجاح',
-            'emerge' => $family
+            'family' => new FamilyResource($familyHistory)
         ], 200);
     }
-    public function destroy($id)
+    public function destroy(FamilyHistory $familyHistory)
     {
-        $destory = FamilyHistory::find($id);
-        if (!$destory) {
-            return response()->json([
-                'message' => 'لم يتم الحذف بنجاح'
-            ], 404);
-        }
-        $destory->delete();
+
+        $familyHistory->delete();
         return response()->json([
             'message' => 'تم الحذف بنجاح'
         ], 200);

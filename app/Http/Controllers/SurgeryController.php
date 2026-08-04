@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Http\Requests\StoreSurgeryRequest;
 use App\Http\Requests\UpdateSurgeryRequest;
+use App\Http\Resources\SurgeryResource;
 use App\Models\Surgery;
 use Illuminate\Http\Request;
 
@@ -13,7 +14,7 @@ class SurgeryController extends Controller
     {
         $surgery = Surgery::all();
         return response()->json([
-            'surgery' => $surgery
+            'surgery' => SurgeryResource::collection($surgery)
         ], 200);
     }
     public function store(StoreSurgeryRequest $request)
@@ -22,50 +23,34 @@ class SurgeryController extends Controller
         $create = Surgery::create($validate);
         return response()->json([
             'message' => 'تم الانشاء بنجاح',
-            'create' => $create
+            'create' => new SurgeryResource($create)
         ], 201);
     }
-    public function update(UpdateSurgeryRequest $request, $id)
+    public function update(UpdateSurgeryRequest $request, Surgery $surgery)
     {
         $validatedDate = $request->validated();
-        $surgery = Surgery::find($id);
-        if (!$surgery) {
-            return response()->json([
-                'message' => 'حدث خطا ما '
-            ], 404);
-        }
+
         $surgery->update($validatedDate);
         return response()->json([
             'message' => 'تم التعديل با نجاح',
-            'chroincD' => $surgery
+            'surgery' => new SurgeryResource($surgery)
         ], 200);
     }
 
-    public function destroy($id)
+    public function destroy(Surgery $surgery)
     {
-        $surgery = Surgery::find($id);
-        if (!$surgery) {
-            return response()->json([
-                'message' => 'حدث خطا ما اثناء الحذف'
-            ], 404);
-        }
+
         $surgery->delete();
         return response()->json([
             'message' => 'تم الحذف بنجاح'
         ], 200);
     }
 
-    public function show($id)
+    public function show(Surgery $surgery)
     {
-        $surgery = Surgery::find($id);
-        if (!$surgery) {
-            return response()->json([
-                'message' => 'هذا المريض ليس موجود'
 
-            ], 404);
-        }
         return response()->json([
-            'surgery' => $surgery
+            'surgery' => new SurgeryResource($surgery)
         ], 200);
     }
 }

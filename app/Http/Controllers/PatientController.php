@@ -7,6 +7,7 @@ use App\Http\Requests\StorePatientRequest;
 use App\Http\Requests\UpdatePatientRequest;
 use App\Models\Patient;
 use App\Models\Notification;
+use App\Http\Resources\PatientResource;
 
 class PatientController extends Controller
 {
@@ -17,52 +18,36 @@ class PatientController extends Controller
         Notification::notify($request->user()->id, 'new_patient', 'مريض جديد', 'تم تسجيل مريض جديد: ' . $patient->name);
         return response()->json([
             'message' => 'تم الانشاء يا نجاح',
-            'patient' => $patient
+            'patient' =>  new PatientResource($patient)
         ], 201);
     }
     public function index()
     {
         $patient =  Patient::all();
         return response()->json([
-            'patient' => $patient,
+            'patient' => PatientResource::collection($patient)
 
         ], 200);
     }
-    public function show($id)
+    public function show(Patient $patient)
     {
-        $patient = Patient::find($id);
-        if (!$patient) {
-            return response()->json([
-                'message' => 'المريض ليس موجود'
-            ], 404);
-        }
+
         return response()->json([
-            'patient' => $patient
+            'patient' => new PatientResource($patient)
         ], 200);
     }
-    public function update(UpdatePatientRequest $request, $id)
+    public function update(UpdatePatientRequest $request, Patient $patient)
     {
         $validated = $request->validated();
-        $patient = Patient::find($id);
-        if (!$patient) {
-            return response()->json([
-                'message' => 'المريض ليس موجود'
-            ], 404);
-        };
         $patient->update($validated);
         return response()->json([
             'message' => 'تم التعديل با نجاح',
-            'patient' => $patient
+            'patient' => new PatientResource($patient)
         ]);
     }
-    public function destroy($id)
+    public function destroy(Patient $patient)
     {
-        $patient = Patient::find($id);
-        if (!$patient) {
-            return response()->json([
-                'message' => "المريض ليس موجود"
-            ], 404);
-        }
+
         $patient->delete();
         return response()->json([
             'message' => "تم الحذف با نجاح",

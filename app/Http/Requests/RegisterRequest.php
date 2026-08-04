@@ -32,10 +32,13 @@ class RegisterRequest  extends FormRequest
     public function messages(): array
     {
         return [
-            'name.required' => 'اسم مطلوب',
+            'name' => 'اسم مطلوب',
+            'password' => 'كلمة السر مطلوبة',
             'password.required' => 'كلمة السر مطلوبة',
-            'specialty.required' => '  التخصص مطلوب',
+            'password.confirmed' => 'كلمة السر غير متطابق',
+            'specialty' => '  التخصص مطلوب',
             'email.email' => 'البريد الإلكتروني غير صحيح',
+            'email.required' => 'البريد الإلكتروني غير صحيح',
 
         ];
     }
