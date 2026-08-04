@@ -1,57 +1,53 @@
 <?php
 
-use Illuminate\Contracts\Http\Kernel;
-use Illuminate\Http\Request;
+// Enable error reporting for runtime diagnostics
+ini_set('display_errors', 1);
+ini_set('display_startup_errors', 1);
+error_reporting(E_ALL);
 
 define('LARAVEL_START', microtime(true));
 
-/*
-|--------------------------------------------------------------------------
-| Vercel Serverless Storage Setup
-|--------------------------------------------------------------------------
-*/
-$appStorage = '/tmp/storage';
-$appCache = '/tmp/bootstrap/cache';
+// Setup writable directory paths in /tmp
+$baseTmp = '/tmp';
+$storagePath = $baseTmp . '/storage';
+$cachePath = $baseTmp . '/bootstrap/cache';
 
-$dirs = [
-    $appStorage . '/app/public',
-    $appStorage . '/framework/views',
-    $appStorage . '/framework/cache/data',
-    $appStorage . '/framework/sessions',
-    $appStorage . '/logs',
-    $appCache
+$directories = [
+    $storagePath . '/app/public',
+    $storagePath . '/framework/views',
+    $storagePath . '/framework/cache/data',
+    $storagePath . '/framework/sessions',
+    $storagePath . '/logs',
+    $cachePath
 ];
 
-foreach ($dirs as $dir) {
+foreach ($directories as $dir) {
     if (!is_dir($dir)) {
-        mkdir($dir, 0755, true);
+        @mkdir($dir, 0777, true);
     }
 }
 
-// Redirect cache & storage paths to /tmp
-putenv("APP_STORAGE_PATH={$appStorage}");
-putenv("BOOTSTRAP_CACHE_PATH={$appCache}");
+// Override environment storage/cache locations
+$_ENV['APP_STORAGE_PATH'] = $storagePath;
+$_ENV['BOOTSTRAP_CACHE_PATH'] = $cachePath;
 
-/*
-|--------------------------------------------------------------------------
-| Register The Auto Loader
-|--------------------------------------------------------------------------
-*/
-require __DIR__ . '/../vendor/autoload.php';
+try {
+    require __DIR__ . '/../vendor/autoload.php';
+    $app = require_once __DIR__ . '/../bootstrap/app.php';
 
-/*
-|--------------------------------------------------------------------------
-| Run The Application
-|--------------------------------------------------------------------------
-*/
-$app = require_once __DIR__ . '/../bootstrap/app.php';
+    $app->useStoragePath($storagePath);
 
-$app->useStoragePath($appStorage);
+    $kernel = $app->make(Illuminate\Contracts\Http\Kernel::class);
 
-$kernel = $app->make(Kernel::class);
+    $response = $kernel->handle(
+        $request = Illuminate\Http\Request::capture()
+    );
 
-$response = $kernel->handle(
-    $request = Request::capture()
-)->send();
-
-$kernel->terminate($request, $response);
+    $response->send();
+    $kernel->terminate($request, $response);
+} catch (\Throwable $e) {
+    echo "<h1>Laravel Boot Exception</h1>";
+    echo "<p><strong>Message:</strong> " . htmlspecialchars($e->getMessage()) . "</p>";
+    echo "<p><strong>File:</strong> " . htmlspecialchars($e->getFile()) . " (Line " . $e->getLine() . ")</p>";
+    echo "<pre>" . htmlspecialchars($e->getTraceAsString()) . "</pre>";
+}
