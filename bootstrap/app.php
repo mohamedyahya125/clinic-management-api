@@ -11,15 +11,13 @@ return Application::configure(basePath: dirname(__DIR__))
         commands: __DIR__ . '/../routes/console.php',
         health: '/up',
     )
-    ->withMiddleware(function (Middleware $middleware): void {
+    ->withProviders([
+        \Illuminate\Filesystem\FilesystemServiceProvider::class,
+        \Illuminate\View\ViewServiceProvider::class,
+    ])
+    ->withMiddleware(function (Middleware $middleware) {
         //
     })
-    ->withExceptions(function (Exceptions $exceptions): void {
-        $exceptions->render(function (\Symfony\Component\HttpKernel\Exception\NotFoundHttpException $e, $request) {
-            if ($request->is('api/*')) {
-                return response()->json([
-                    'message' => 'العنصر المطلوب غير موجود'
-                ], 404);
-            }
-        });
+    ->withExceptions(function (Exceptions $exceptions) {
+        //
     })->create();
