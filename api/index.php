@@ -1,44 +1,31 @@
 <?php
 
-define('LARAVEL_START', microtime(true));
-
-// Prepare writable temp directories for Vercel
-$storagePath = '/tmp/storage';
-$cachePath = '/tmp/bootstrap/cache';
-
-$dirs = [
-    $storagePath . '/app/public',
-    $storagePath . '/framework/views',
-    $storagePath . '/framework/cache/data',
-    $storagePath . '/framework/sessions',
-    $storagePath . '/logs',
-    $cachePath
-];
-
-foreach ($dirs as $dir) {
-    if (!is_dir($dir)) {
-        @mkdir($dir, 0777, true);
-    }
-}
-
-$_ENV['APP_SERVICES_CACHE'] = $cachePath . '/services.php';
-$_ENV['APP_PACKAGES_CACHE'] = $cachePath . '/packages.php';
-$_ENV['APP_ROUTES_CACHE']   = $cachePath . '/routes-v7.php';
-$_ENV['APP_CONFIG_CACHE']   = $cachePath . '/config.php';
-
 require __DIR__ . '/../vendor/autoload.php';
 
-/** @var \Illuminate\Foundation\Application $app */
+// Prepare temporary directory for Vercel
+$tmpDir = '/tmp';
+if (!is_dir($tmpDir . '/storage/framework/views')) {
+    mkdir($tmpDir . '/storage/framework/views', 0755, true);
+}
+if (!is_dir($tmpDir . '/storage/framework/cache')) {
+    mkdir($tmpDir . '/storage/framework/cache', 0755, true);
+}
+if (!is_dir($tmpDir . '/storage/framework/sessions')) {
+    mkdir($tmpDir . '/storage/framework/sessions', 0755, true);
+}
+if (!is_dir($tmpDir . '/bootstrap/cache')) {
+    mkdir($tmpDir . '/bootstrap/cache', 0755, true);
+}
+
+// Bootstrap Laravel
 $app = require_once __DIR__ . '/../bootstrap/app.php';
 
-$app->useStoragePath($storagePath);
-$app->useBootstrapPath('/tmp/bootstrap');
-
-$kernel = $app->make(\Illuminate\Contracts\Http\Kernel::class);
+$kernel = $app->make(Illuminate\Contracts\Http\Kernel::class);
 
 $response = $kernel->handle(
-    $request = \Illuminate\Http\Request::capture()
+    $request = Illuminate\Http\Request::capture()
 );
 
 $response->send();
+
 $kernel->terminate($request, $response);
