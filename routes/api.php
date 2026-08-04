@@ -25,12 +25,23 @@ use App\Models\Surgery;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Route;
 
+use Illuminate\Support\Facades\DB;
+
 Route::get('/test-db', function () {
     try {
-        \DB::connection()->getPdo();
-        return response()->json(['status' => 'success', 'message' => 'Database connected successfully!']);
+        DB::connection()->getPdo();
+        $dbName = DB::connection()->getDatabaseName();
+        return response()->json([
+            'status' => 'success',
+            'message' => 'Successfully connected to Aiven MySQL database!',
+            'database' => $dbName
+        ]);
     } catch (\Exception $e) {
-        return response()->json(['status' => 'error', 'message' => $e->getMessage()], 500);
+        return response()->json([
+            'status' => 'error',
+            'message' => 'Failed to connect to the database.',
+            'details' => $e->getMessage()
+        ], 500);
     }
 });
 Route::get('/user', function (Request $request) {
