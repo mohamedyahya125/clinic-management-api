@@ -16,7 +16,9 @@ return Application::configure(basePath: dirname(__DIR__))
         \Illuminate\View\ViewServiceProvider::class,
     ])
     ->withMiddleware(function (Middleware $middleware) {
-        //
+        $middleware->validateCsrfTokens(except: [
+            'api/*',
+        ]);
     })
     ->withExceptions(function (Exceptions $exceptions) {
         //
