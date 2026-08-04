@@ -6,7 +6,7 @@ error_reporting(E_ALL);
 
 define('LARAVEL_START', microtime(true));
 
-// 1. Prepare writable directories in /tmp
+// Prepare writable temp directories for Vercel
 $storagePath = '/tmp/storage';
 $cachePath = '/tmp/bootstrap/cache';
 
@@ -25,23 +25,21 @@ foreach ($dirs as $dir) {
     }
 }
 
+// Override environment cache path
+$_ENV['APP_SERVICES_CACHE'] = $cachePath . '/services.php';
+$_ENV['APP_PACKAGES_CACHE'] = $cachePath . '/packages.php';
+$_ENV['APP_ROUTES_CACHE']   = $cachePath . '/routes-v7.php';
+$_ENV['APP_CONFIG_CACHE']   = $cachePath . '/config.php';
+
 try {
     require __DIR__ . '/../vendor/autoload.php';
 
     /** @var \Illuminate\Foundation\Application $app */
     $app = require_once __DIR__ . '/../bootstrap/app.php';
 
-    // Register essential missing core providers for serverless environment
-    if (!$app->bound('files')) {
-        $app->register(\Illuminate\Filesystem\FilesystemServiceProvider::class);
-    }
-    if (!$app->bound('view')) {
-        $app->register(\Illuminate\View\ViewServiceProvider::class);
-    }
-
     $app->useStoragePath($storagePath);
+    $app->useBootstrapPath('/tmp/bootstrap');
 
-    // Force request headers to Accept JSON
     $request = \Illuminate\Http\Request::capture();
     $request->headers->set('Accept', 'application/json');
 
