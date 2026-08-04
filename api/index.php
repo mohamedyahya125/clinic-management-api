@@ -1,34 +1,57 @@
 <?php
 
-// Forward Vercel requests to laravel index.php
-require __DIR__ . '/../vendor/autoload.php';
+use Illuminate\Contracts\Http\Kernel;
+use Illuminate\Http\Request;
 
-// Ensure storage directories exist in /tmp for Vercel Serverless
-$storageFolders = [
-    '/tmp/storage/app',
-    '/tmp/storage/framework/views',
-    '/tmp/storage/framework/cache',
-    '/tmp/storage/framework/sessions',
-    '/tmp/storage/logs',
-    '/tmp/bootstrap/cache',
+define('LARAVEL_START', microtime(true));
+
+/*
+|--------------------------------------------------------------------------
+| Vercel Serverless Storage Setup
+|--------------------------------------------------------------------------
+*/
+$appStorage = '/tmp/storage';
+$appCache = '/tmp/bootstrap/cache';
+
+$dirs = [
+    $appStorage . '/app/public',
+    $appStorage . '/framework/views',
+    $appStorage . '/framework/cache/data',
+    $appStorage . '/framework/sessions',
+    $appStorage . '/logs',
+    $appCache
 ];
 
-foreach ($storageFolders as $folder) {
-    if (!file_exists($folder)) {
-        mkdir($folder, 0777, true);
+foreach ($dirs as $dir) {
+    if (!is_dir($dir)) {
+        mkdir($dir, 0755, true);
     }
 }
 
+// Redirect cache & storage paths to /tmp
+putenv("APP_STORAGE_PATH={$appStorage}");
+putenv("BOOTSTRAP_CACHE_PATH={$appCache}");
+
+/*
+|--------------------------------------------------------------------------
+| Register The Auto Loader
+|--------------------------------------------------------------------------
+*/
+require __DIR__ . '/../vendor/autoload.php';
+
+/*
+|--------------------------------------------------------------------------
+| Run The Application
+|--------------------------------------------------------------------------
+*/
 $app = require_once __DIR__ . '/../bootstrap/app.php';
 
-$app->useStoragePath('/tmp/storage');
+$app->useStoragePath($appStorage);
 
-$kernel = $app->make(Illuminate\Contracts\Http\Kernel::class);
+$kernel = $app->make(Kernel::class);
 
 $response = $kernel->handle(
-    $request = Illuminate\Http\Request::capture()
-);
-
-$response->send();
+    $request = Request::capture()
+)->send();
 
 $kernel->terminate($request, $response);
