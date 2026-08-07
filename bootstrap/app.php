@@ -11,19 +11,15 @@ return Application::configure(basePath: dirname(__DIR__))
         commands: __DIR__ . '/../routes/console.php',
         health: '/up',
     )
-    ->withProviders([
-        \Illuminate\Filesystem\FilesystemServiceProvider::class,
-        \Illuminate\View\ViewServiceProvider::class,
-    ])
-    ->withMiddleware(function (Middleware $middleware) {
-        $middleware->validateCsrfTokens(except: [
-            'api/*',
-        ]);
-    })
-    ->withExceptions(function (Exceptions $exceptions) {
+    ->withMiddleware(function (Middleware $middleware): void {
         //
     })
-    ->booted(function ($app) {
-        $app->useBootstrapPath('/tmp/bootstrap');
-    })
-    ->create();
+    ->withExceptions(function (Exceptions $exceptions): void {
+        $exceptions->render(function (\Symfony\Component\HttpKernel\Exception\NotFoundHttpException $e, $request) {
+            if ($request->is('api/*')) {
+                return response()->json([
+                    'message' => 'العنصر المطلوب غير موجود'
+                ], 404);
+            }
+        });
+    })->create();
